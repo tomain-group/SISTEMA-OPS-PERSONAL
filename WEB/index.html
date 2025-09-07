@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de OPS del Personal</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #2c3e50 0%, #4a6491 100%);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .management-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .stats-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            overflow-x: auto;
+        }
+        
+        h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        
+        h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        select, input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #4a6491;
+            box-shadow: 0 0 0 2px rgba(74, 100, 145, 0.2);
+        }
+        
+        button {
+            background: #4a6491;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background 0.3s;
+            width: 100%;
+        }
+        
+        button:hover {
+            background: #3a547e;
+        }
+        
+        .btn-delete {
+            background: #e74c3c;
+            padding: 8px 12px;
+            font-size: 14px;
+            width: auto;
+        }
+        
+        .btn-delete:hover {
+            background: #c0392b;
+        }
+        
+        .btn-edit {
+            background: #f39c12;
+            padding: 8px 12px;
+            font-size: 14px;
+            width: auto;
+            margin-right: 5px;
+        }
+        
+        .btn-edit:hover {
+            background: #e67e22;
+        }
+        
+        .btn-export {
+            background: #27ae60;
+            padding: 8px 12px;
+            font-size: 14px;
+            width: auto;
+            margin-right: 5px;
+        }
+        
+        .btn-export:hover {
+            background: #219653;
+        }
+        
+        .btn-filter {
+            background: #9b59b6;
+            padding: 8px 12px;
+            font-size: 14px;
+            width: auto;
+            margin-right: 5px;
+        }
+        
+        .btn-filter:hover {
+            background: #8e44ad;
+        }
+        
+        .btn-sync {
+            background: #3498db;
+            padding: 8px 12px;
+            font-size: 14px;
+            width: auto;
+            margin-right: 5px;
+        }
+        
+        .btn-sync:hover {
+            background: #2980b9;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .actions {
+            text-align: center;
+            white-space: nowrap;
+        }
+        
+        .summary {
+            margin-top: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .summary-card {
+            background: linear-gradient(135deg, #4a6491 0%, #2c3e50 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .summary-card h3 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+            color: white;
+        }
+        
+        .summary-card p {
+            font-size: 0.9rem;
+        }
+        
+        .no-data {
+            text-align: center;
+            color: #888;
+            padding: 20px;
+            font-style: italic;
+        }
+        
+        .item-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .list-item:last-child {
+            border-bottom: none;
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .chart-panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        
+        .filter-section select {
+            width: auto;
+            min-width: 150px;
+        }
+        
+        .criticidad-leve {
+            background-color: rgba(46, 204, 113, 0.2);
+        }
+        
+        .criticidad-moderado {
+            background-color: rgba(241, 196, 15, 0.2);
+        }
+        
+        .criticidad-grave {
+            background-color: rgba(231, 76, 60, 0.2);
+        }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .badge-leve {
+            background-color: #2ecc71;
+        }
+        
+        .badge-moderado {
+            background-color: #f1c40f;
+        }
+        
+        .badge-grave {
+            background-color: #e74c3c;
+        }
+        
+        .sync-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .sync-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .status-message {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .status-success {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: #27ae60;
+        }
+        
+        .status-error {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: #c0392b;
+        }
+        
+        .instructions {
+            background-color: #f8f9fa;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        .instructions h3 {
+            color: #3498db;
+            margin-top: 0;
+        }
+        
+        .instructions ol {
+            padding-left: 20px;
+            margin-bottom: 0;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        @media (max-width: 1100px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .management-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-section {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .filter-section select {
+                width: 100%;
+            }
+            
+            .export-buttons, .sync-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Sistema de Gestión de OPS del Personal</h1>
+            <p class="description">Sistema con sincronización manual entre dispositivos</p>
+        </header>
+        
+        <div class="instructions">
+            <h3>Instrucciones para sincronizar entre dispositivos:</h3>
+            <ol>
+                <li>En el dispositivo actual: Haz clic en "Exportar Datos Completos" para descargar un archivo con toda la información</li>
+                <li>Transfiere este archivo al otro dispositivo (por email, USB, etc.)</li>
+                <li>En el otro dispositivo: Haz clic en "Importar Datos Completos" и selecciona el archivo</li>
+                <li>¡Listo! Los datos estarán sincronizados entre ambos dispositivos</li>
+            </ol>
+        </div>
+        
+        <div class="dashboard">
+            <div class="management-panel">
+                <div class="panel">
+                    <h2>Gestión de Personal</h2>
+                    <div class="form-group">
+                        <label for="nuevo-personal">Agregar Nuevo Personal:</label>
+                        <input type="text" id="nuevo-personal" placeholder="Nombre completo">
+                    </div>
+                    <button id="agregar-personal-btn">Agregar Personal</button>
+                    
+                    <h3>Lista de Personal</h3>
+                    <div class="item-list" id="lista-personal">
+                        <!-- Lista de personal se cargará aquí -->
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <h2>Gestión de Tipos de OPS</h2>
+                    <div class="form-group">
+                        <label for="nueva-ops">Agregar Nuevo Tipo de OPS:</label>
+                        <input type="text" id="nueva-ops" placeholder="Tipo de OPS">
+                    </div>
+                    
+                    <button id="agregar-ops-btn">Agregar Tipo de OPS</button>
+                    
+                    <h3>Tipos de OPS</h3>
+                    <div class="item-list" id="lista-ops">
+                        <!-- Lista de OPS se cargará aquí -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stats-section">
+                <h2>Registro de OPS</h2>
+                
+                <div class="filter-section">
+                    <label>Filtrar por:</label>
+                    <select id="filtro-criticidad">
+                        <option value="todos">Todas las criticidades</option>
+                        <option value="leve">Leve</option>
+                        <option value="moderado">Moderado</option>
+                        <option value="grave">Grave</option>
+                    </select>
+                    <button id="aplicar-filtro" class="btn-filter">Aplicar Filtro</button>
+                    <button id="limpiar-filtro" class="btn-filter">Limpiar Filtro</button>
+                </div>
+                
+                <div class="form-group">
+                    <label for="personal">Personal:</label>
+                    <select id="personal">
+                        <option value="">Seleccionar personal</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="fecha">Fecha:</label>
+                    <input type="date" id="fecha">
+                </div>
+                
+                <div class="form-group">
+                    <label for="ops">Tipo de OPS:</label>
+                    <select id="ops">
+                        <option value="">Seleccionar tipo de OPS</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="criticidad">Nivel de Criticidad:</label>
+                    <select id="criticidad">
+                        <option value="leve">Leve</option>
+                        <option value="moderado">Moderado</option>
+                        <option value="grave">Grave</option>
+                    </select>
+                </div>
+                
+                <button id="registrar-btn">Registrar OPS</button>
+                
+                <div class="export-buttons">
+                    <button id="exportar-excel" class="btn-export">Exportar a Excel</button>
+                    <button id="exportar-pdf" class="btn-export">Exportar a PDF</button>
+                </div>
+                
+                <table id="tabla-ops">
+                    <thead>
+                        <tr>
+                            <th>Personal</th>
+                            <th>Fecha</th>
+                            <th>Tipo de OPS</th>
+                            <th>Criticidad</th>
+                            <th class="actions">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Los datos se insertarán aquí mediante JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="summary">
+            <h2>Resumen Estadístico</h2>
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <h3 id="total-ops">0</h3>
+                    <p>Total de OPS Registradas</p>
+                </div>
+                <div class="summary-card">
+                    <h3 id="total-personal">0</h3>
+                    <p>Personal con OPS</p>
+                </div>
+                <div class="summary-card">
+                    <h3 id="ops-comun">-</h3>
+                    <p>OPS más Común</p>
+                </div>
+                <div class="summary-card">
+                    <h3 id="criticidad-comun">-</h3>
+                    <p>Criticidad más Común</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="charts-container">
+            <div class="chart-panel">
+                <h2>OPS por Tipo</h2>
+                <div class="chart-container">
+                    <canvas id="chart-tipos-ops"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-panel">
+                <h2>OPS por Criticidad</h2>
+                <div class="chart-container">
+                    <canvas id="chart-criticidad-ops"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="sync-section">
+            <h2>Sincronización entre Dispositivos</h2>
+            <p>Exporta todos los datos para transferirlos a otro dispositivo o importa datos desde otro dispositivo.</p>
+            
+            <div class="sync-buttons">
+                <button id="exportar-datos" class="btn-sync">Exportar Datos Completos</button>
+                <button id="importar-datos" class="btn-sync">Importar Datos Completos</button>
+                <button id="limpiar-datos" class="btn-delete">Limpiar Todos los Datos</button>
+            </div>
+            
+            <div id="status-message" class="status-message" style="display: none;"></div>
+            
+            <input type="file" id="import-file" accept=".json" style="display: none;">
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos del DOM
+            const registrarBtn = document.getElementById('registrar-btn');
+            const agregarPersonalBtn = document.getElementById('agregar-personal-btn');
+            const agregarOpsBtn = document.getElementById('agregar-ops-btn');
+            const exportarExcelBtn = document.getElementById('exportar-excel');
+            const exportarPdfBtn = document.getElementById('exportar-pdf');
+            const aplicarFiltroBtn = document.getElementById('aplicar-filtro');
+            const limpiarFiltroBtn = document.getElementById('limpiar-filtro');
+            const exportarDatosBtn = document.getElementById('exportar-datos');
+            const importarDatosBtn = document.getElementById('importar-datos');
+            const limpiarDatosBtn = document.getElementById('limpiar-datos');
+            const importFileInput = document.getElementById('import-file');
+            const statusMessage = document.getElementById('status-message');
+            
+            const tablaOps = document.getElementById('tabla-ops').getElementsByTagName('tbody')[0];
+            const listaPersonal = document.getElementById('lista-personal');
+            const listaOps = document.getElementById('lista-ops');
+            const personalSelect = document.getElementById('personal');
+            const opsSelect = document.getElementById('ops');
+            const criticidadSelect = document.getElementById('criticidad');
+            const filtroCriticidad = document.getElementById('filtro-criticidad');
+            
+            // Variables para gráficos
+            let chartTiposOps = null;
+            let chartCriticidadOps = null;
+            
+            // Cargar datos existentes del localStorage
+            let personal = JSON.parse(localStorage.getItem('personal')) || [
+                "BOULANGGER RICHARD RAY JUNIOR",
+                "GARCIA PUCURIMAY EFRAIN ELIAB",
+                "RUIZ MAGDE JACKSON",
+                "VASQUEZ CABRERA MARCO ANTONIO",
+                "ARIAS GARCIA GUSTAVO ANTONIO",
+                "ESPINOZA ROJAS OSCAR",
+                "DIAZ CHINCHAY KLISMANN SAUD",
+                "VILELA MEJIA ITALO JOSE",
+                "DIAZ FLORINDEZ GIAN ARTURO",
+                "GONZALES MENDOZA JHERDIN JITHLER",
+                "CHERRES MAURICIO ROGGER",
+                "BRAVO QUIROZ HONY",
+                "RAMIREZ RAMIREZ JHONNY",
+                "GUTIERREZ BOBADILLA JANCARLOS",
+                "MARIN MARCANO ALPHENIX RAMON",
+                "MILLAN FABIAN YIMI DENIS",
+                "BRITO MORILLO JUAN CARLOS",
+                "GONZALES MORALES NICK PATRICK",
+                "TRILLO CABRERA SEBASTIAN",
+                "MOZOMBITE RENGIFO DIEGO"
+            ];
+            
+            let tiposOps = JSON.parse(localStorage.getItem('tiposOps')) || [
+                "EPPS",
+                "PROCEDIMIENTOS",
+                "TARJETA DE INGRESO A PLANTA",
+                "BALIZAMIENTO",
+                "MAL ANALISIS DE ATS",
+                "CINTA DEL MES",
+                "NO USAR RESPIRADOR",
+                "ATS",
+                "HOJA DE SEGURIDAD",
+                "PERMISO DE TRABAJO",
+                "CHECK-LIST"
+            ];
+            
+            let ops = JSON.parse(localStorage.getItem('ops')) || [];
+            
+            // Variable para filtro actual
+            let filtroActual = 'todos';
+            
+            // Función para guardar datos en localStorage
+            function guardarDatos() {
+                localStorage.setItem('personal', JSON.stringify(personal));
+                localStorage.setItem('tiposOps', JSON.stringify(tiposOps));
+                localStorage.setItem('ops', JSON.stringify(ops));
+                mostrarMensaje('Datos guardados correctamente', 'success');
+            }
+            
+            // Función para mostrar mensajes de estado
+            function mostrarMensaje(mensaje, tipo) {
+                statusMessage.textContent = mensaje;
+                statusMessage.className = `status-message status-${tipo}`;
+                statusMessage.style.display = 'block';
+                
+                // Ocultar el mensaje después de 3 segundos
+                setTimeout(() => {
+                    statusMessage.style.display = 'none';
+                }, 3000);
+            }
+            
+            // Función para obtener el nombre de la criticidad
+            function obtenerNombreCriticidad(criticidad) {
+                switch(criticidad) {
+                    case 'leve': return 'Leve';
+                    case 'moderado': return 'Moderado';
+                    case 'grave': return 'Grave';
+                    default: return criticidad;
+                }
+            }
+            
+            // Función para obtener la clase CSS de la criticidad
+            function obtenerClaseCriticidad(criticidad) {
+                switch(criticidad) {
+                    case 'leve': return 'badge-leve';
+                    case 'moderado': return 'badge-moderado';
+                    case 'grave': return 'badge-grave';
+                    default: return '';
+                }
+            }
+            
+            // Función para actualizar los selectores
+            function actualizarSelectores() {
+                // Limpiar selectores
+                personalSelect.innerHTML = '<option value="">Seleccionar personal</option>';
+                opsSelect.innerHTML = '<option value="">Seleccionar tipo de OPS</option>';
+                
+                // Llenar selector de personal
+                personal.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p;
+                    option.textContent = p;
+                    personalSelect.appendChild(option);
+                });
+                
+                // Llenar selector de tipos de OPS
+                tiposOps.forEach(f => {
+                    const option = document.createElement('option');
+                    option.value = f;
+                    option.textContent = f;
+                    opsSelect.appendChild(option);
+                });
+            }
+            
+            // Función para actualizar la lista de personal
+            function actualizarListaPersonal() {
+                listaPersonal.innerHTML = '';
+                
+                if (personal.length === 0) {
+                    listaPersonal.innerHTML = '<div class="no-data">No hay personal registrado</div>';
+                    return;
+                }
+                
+                personal.forEach((p, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'list-item';
+                    
+                    const nombre = document.createElement('span');
+                    nombre.textContent = p;
+                    
+                    const acciones = document.createElement('div');
+                    
+                    const btnEliminar = document.createElement('button');
+                    btnEliminar.textContent = 'Eliminar';
+                    btnEliminar.className = 'btn-delete';
+                    btnEliminar.onclick = function() {
+                        if (confirm(`¿Está seguro de que desea eliminar a "${p}"?`)) {
+                            personal.splice(index, 1);
+                            guardarDatos();
+                            actualizarListaPersonal();
+                            actualizarSelectores();
+                            actualizarGraficos();
+                        }
+                    };
+                    
+                    acciones.appendChild(btnEliminar);
+                    item.appendChild(nombre);
+                    item.appendChild(acciones);
+                    listaPersonal.appendChild(item);
+                });
+            }
+            
+            // Función para actualizar la lista de tipos de OPS
+            function actualizarListaOps() {
+                listaOps.innerHTML = '';
+                
+                if (tiposOps.length === 0) {
+                    listaOps.innerHTML = '<div class="no-data">No hay tipos de OPS registrados</div>';
+                    return;
+                }
+                
+                tiposOps.forEach((f, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'list-item';
+                    
+                    const nombre = document.createElement('span');
+                    nombre.textContent = f;
+                    
+                    const acciones = document.createElement('div');
+                    
+                    const btnEliminar = document.createElement('button');
+                    btnEliminar.textContent = 'Eliminar';
+                    btnEliminar.className = 'btn-delete';
+                    btnEliminar.onclick = function() {
+                        if (confirm(`¿Está seguro de que desea eliminar el tipo de OPS "${f}"?`)) {
+                            tiposOps.splice(index, 1);
+                            guardarDatos();
+                            actualizarListaOps();
+                            actualizarSelectores();
+                            actualizarGraficos();
+                        }
+                    };
+                    
+                    acciones.appendChild(btnEliminar);
+                    item.appendChild(nombre);
+                    item.appendChild(acciones);
+                    listaOps.appendChild(item);
+                });
+            }
+            
+            // Función para aplicar filtros a las OPS
+            function aplicarFiltros() {
+                if (filtroActual === 'todos') {
+                    return [...ops];
+                } else {
+                    return ops.filter(op => op.criticidad === filtroActual);
+                }
+            }
+            
+            // Función para actualizar la tabla de OPS
+            function actualizarTabla() {
+                tablaOps.innerHTML = '';
+                
+                const opsFiltradas = aplicarFiltros();
+                
+                if (opsFiltradas.length === 0) {
+                    const row = tablaOps.insertRow();
+                    const cell = row.insertCell(0);
+                    cell.colSpan = 5;
+                    cell.textContent = 'No hay OPS registradas. Use el formulario para agregar nuevas.';
+                    cell.className = 'no-data';
+                } else {
+                    // Ordenar por fecha (más reciente primero)
+                    opsFiltradas.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+                    
+                    opsFiltradas.forEach((op, index) => {
+                        const row = tablaOps.insertRow();
+                        
+                        // Aplicar clase de criticidad a la fila
+                        row.classList.add(`criticidad-${op.criticidad}`);
+                        
+                        const cellPersonal = row.insertCell(0);
+                        const cellFecha = row.insertCell(1);
+                        const cellTipo = row.insertCell(2);
+                        const cellCriticidad = row.insertCell(3);
+                        const cellAcciones = row.insertCell(4);
+                        cellAcciones.className = 'actions';
+                        
+                        cellPersonal.textContent = op.personal;
+                        
+                        // Formatear fecha para mostrarla
+                        const fechaObj = new Date(op.fecha);
+                        cellFecha.textContent = fechaObj.toLocaleDateString('es-ES');
+                        
+                        cellTipo.textContent = op.tipo;
+                        
+                        // Mostrar criticidad con badge
+                        cellCriticidad.innerHTML = `<span class="badge ${obtenerClaseCriticidad(op.criticidad)}">${obtenerNombreCriticidad(op.criticidad)}</span>`;
+                        
+                        // Botones de acción
+                        const editBtn = document.createElement('button');
+                        editBtn.textContent = 'Editar';
+                        editBtn.className = 'btn-edit';
+                        editBtn.onclick = function() {
+                            // Llenar el formulario con los datos existentes
+                            personalSelect.value = op.personal;
+                            document.getElementById('fecha').value = op.fecha;
+                            opsSelect.value = op.tipo;
+                            criticidadSelect.value = op.criticidad;
+                            
+                            // Eliminar este registro
+                            ops.splice(index, 1);
+                            guardarDatos();
+                            actualizarTabla();
+                            actualizarResumen();
+                            actualizarGraficos();
+                        };
+                        
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.textContent = 'Eliminar';
+                        deleteBtn.className = 'btn-delete';
+                        deleteBtn.onclick = function() {
+                            if (confirm('¿Está seguro de que desea eliminar este registro?')) {
+                                ops.splice(index, 1);
+                                guardarDatos();
+                                actualizarTabla();
+                                actualizarResumen();
+                                actualizarGraficos();
+                            }
+                        };
+                        
+                        cellAcciones.appendChild(editBtn);
+                        cellAcciones.appendChild(deleteBtn);
+                    });
+                }
+                
+                actualizarResumen();
+                actualizarGraficos();
+            }
+            
+            // Función para actualizar el resumen
+            function actualizarResumen() {
+                document.getElementById('total-ops').textContent = ops.length;
+                
+                // Calcular personal único con OPS
+                const personalUnico = new Set(ops.map(op => op.personal));
+                document.getElementById('total-personal').textContent = personalUnico.size;
+                
+                // Calcular OPS más común
+                if (ops.length > 0) {
+                    const conteoOps = {};
+                    ops.forEach(op => {
+                        conteoOps[op.tipo] = (conteoOps[op.tipo] || 0) + 1;
+                    });
+                    
+                    const opsMasComun = Object.keys(conteoOps).reduce((a, b) => 
+                        conteoOps[a] > conteoOps[b] ? a : b);
+                    document.getElementById('ops-comun').textContent = opsMasComun;
+                    
+                    // Calcular criticidad más común
+                    const conteoCriticidad = { leve: 0, moderado: 0, grave: 0 };
+                    ops.forEach(op => {
+                        conteoCriticidad[op.criticidad]++;
+                    });
+                    
+                    const criticidadMasComun = Object.keys(conteoCriticidad).reduce((a, b) => 
+                        conteoCriticidad[a] > conteoCriticidad[b] ? a : b);
+                    document.getElementById('criticidad-comun').textContent = obtenerNombreCriticidad(criticidadMasComun);
+                } else {
+                    document.getElementById('ops-comun').textContent = '-';
+                    document.getElementById('criticidad-comun').textContent = '-';
+                }
+            }
+            
+            // Función para actualizar los gráficos
+            function actualizarGraficos() {
+                // Datos para el gráfico de tipos de OPS
+                const conteoTipos = {};
+                tiposOps.forEach(tipo => {
+                    conteoTipos[tipo] = 0;
+                });
+                
+                ops.forEach(op => {
+                    if (conteoTipos[op.tipo] !== undefined) {
+                        conteoTipos[op.tipo]++;
+                    }
+                });
+                
+                // Datos para el gráfico de criticidad
+                const conteoCriticidad = { leve: 0, moderado: 0, grave: 0 };
+                ops.forEach(op => {
+                    conteoCriticidad[op.criticidad]++;
+                });
+                
+                // Destruir gráficos existentes
+                if (chartTiposOps) {
+                    chartTiposOps.destroy();
+                }
+                
+                if (chartCriticidadOps) {
+                    chartCriticidadOps.destroy();
+                }
+                
+                // Crear gráfico de tipos de OPS
+                const ctxTipos = document.getElementById('chart-tipos-ops').getContext('2d');
+                chartTiposOps = new Chart(ctxTipos, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(conteoTipos),
+                        datasets: [{
+                            label: 'Número de OPS',
+                            data: Object.values(conteoTipos),
+                            backgroundColor: [
+                                'rgba(255, 99, 132, 0.7)',
+                                'rgba(54, 162, 235, 0.7)',
+                                'rgba(255, 206, 86, 0.7)',
+                                'rgba(75, 192, 192, 0.7)',
+                                'rgba(153, 102, 255, 0.7)',
+                                'rgba(255, 159, 64, 0.7)',
+                                'rgba(199, 199, 199, 0.7)',
+                                'rgba(83, 102, 255, 0.7)',
+                                'rgba(40, 159, 64, 0.7)',
+                                'rgba(210, 99, 132, 0.7)',
+                                'rgba(130, 162, 235, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(255, 99, 132, 1)',
+                                'rgba(54, 162, 235, 1)',
+                                'rgba(255, 206, 86, 1)',
+                                'rgba(75, 192, 192, 1)',
+                                'rgba(153, 102, 255, 1)',
+                                'rgba(255, 159, 64, 1)',
+                                'rgba(199, 199, 199, 1)',
+                                'rgba(83, 102, 255, 1)',
+                                'rgba(40, 159, 64, 1)',
+                                'rgba(210, 99, 132, 1)',
+                                'rgba(130, 162, 235, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        },
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Distribución de OPS por Tipo'
+                            }
+                        }
+                    }
+                });
+                
+                // Crear gráfico de criticidad de OPS
+                const ctxCriticidad = document.getElementById('chart-criticidad-ops').getContext('2d');
+                chartCriticidadOps = new Chart(ctxCriticidad, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Leve', 'Moderado', 'Grave'],
+                        datasets: [{
+                            label: 'Número de OPS',
+                            data: [conteoCriticidad.leve, conteoCriticidad.moderado, conteoCriticidad.grave],
+                            backgroundColor: [
+                                'rgba(46, 204, 113, 0.7)',
+                                'rgba(241, 196, 15, 0.7)',
+                                'rgba(231, 76, 60, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(46, 204, 113, 1)',
+                                'rgba(241, 196, 15, 1)',
+                                'rgba(231, 76, 60, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Distribución de OPS por Criticidad'
+                            },
+                            legend: {
+                                position: 'right'
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Función para exportar a Excel
+            function exportarAExcel() {
+                // Preparar datos para exportar
+                const datosExportar = ops.map(op => {
+                    return {
+                        'Personal': op.personal,
+                        'Fecha': new Date(op.fecha).toLocaleDateString('es-ES'),
+                        'Tipo de OPS': op.tipo,
+                        'Criticidad': obtenerNombreCriticidad(op.criticidad)
+                    };
+                });
+                
+                // Crear libro de Excel
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.json_to_sheet(datosExportar);
+                
+                // Añadir hoja al libro
+                XLSX.utils.book_append_sheet(wb, ws, 'Registro de OPS');
+                
+                // Exportar a Excel
+                XLSX.writeFile(wb, 'registro_ops.xlsx');
+                mostrarMensaje('Datos exportados a Excel correctamente', 'success');
+            }
+            
+            // Función para exportar a PDF
+            function exportarAPDF() {
+                // Crear instancia de jsPDF
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                // Título del documento
+                doc.setFontSize(20);
+                doc.text('Reporte de OPS del Personal', 14, 22);
+                
+                // Fecha de generación
+                doc.setFontSize(12);
+                doc.text(`Generado el: ${new Date().toLocaleDateString('es-ES')}`, 14, 30);
+                
+                // Resumen estadístico
+                doc.setFontSize(14);
+                doc.text('Resumen Estadístico', 14, 45);
+                
+                doc.setFontSize(12);
+                doc.text(`Total de OPS registradas: ${ops.length}`, 14, 55);
+                
+                const personalUnico = new Set(ops.map(op => op.personal));
+                doc.text(`Personal con OPS: ${personalUnico.size}`, 14, 65);
+                
+                if (ops.length > 0) {
+                    const conteoOps = {};
+                    ops.forEach(op => {
+                        conteoOps[op.tipo] = (conteoOps[op.tipo] || 0) + 1;
+                    });
+                    
+                    const opsMasComun = Object.keys(conteoOps).reduce((a, b) => 
+                        conteoOps[a] > conteoOps[b] ? a : b);
+                    doc.text(`OPS más común: ${opsMasComun}`, 14, 75);
+                    
+                    // Calcular criticidad más común
+                    const conteoCriticidad = { leve: 0, moderado: 0, grave: 0 };
+                    ops.forEach(op => {
+                        conteoCriticidad[op.criticidad]++;
+                    });
+                    
+                    const criticidadMasComun = Object.keys(conteoCriticidad).reduce((a, b) => 
+                        conteoCriticidad[a] > conteoCriticidad[b] ? a : b);
+                    doc.text(`Criticidad más común: ${obtenerNombreCriticidad(criticidadMasComun)}`, 14, 85);
+                }
+                
+                // Tabla de OPS
+                doc.autoTable({
+                    startY: 95,
+                    head: [['Personal', 'Fecha', 'Tipo de OPS', 'Criticidad']],
+                    body: ops.map(op => {
+                        return [
+                            op.personal, 
+                            new Date(op.fecha).toLocaleDateString('es-ES'), 
+                            op.tipo,
+                            obtenerNombreCriticidad(op.criticidad)
+                        ];
+                    })
+                });
+                
+                // Guardar PDF
+                doc.save('reporte_ops.pdf');
+                mostrarMensaje('Datos exportados to PDF correctamente', 'success');
+            }
+            
+            // Función para exportar todos los datos
+            function exportarTodosLosDatos() {
+                const datos = {
+                    personal: personal,
+                    tiposOps: tiposOps,
+                    ops: ops,
+                    fechaExportacion: new Date().toISOString()
+                };
+                
+                const datosStr = JSON.stringify(datos, null, 2);
+                const blob = new Blob([datosStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup_ops_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                mostrarMensaje('Datos exportados correctamente. Transfiere este archivo a otro dispositivo.', 'success');
+            }
+            
+            // Función para importar todos los datos
+            function importarTodosLosDatos(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const datos = JSON.parse(e.target.result);
+                        
+                        if (datos.personal && datos.tiposOps && datos.ops) {
+                            if (confirm('¿Está seguro de que desea importar estos datos? Se sobrescribirán todos los datos actuales.')) {
+                                personal = datos.personal;
+                                tiposOps = datos.tiposOps;
+                                ops = datos.ops;
+                                
+                                guardarDatos();
+                                actualizarSelectores();
+                                actualizarListaPersonal();
+                                actualizarListaOps();
+                                actualizarTabla();
+                                
+                                mostrarMensaje('Datos importados correctamente. Ahora tienes los mismos datos que en el otro dispositivo.', 'success');
+                            }
+                        } else {
+                            mostrarMensaje('El archivo no tiene el formato correcto', 'error');
+                        }
+                    } catch (error) {
+                        mostrarMensaje('Error al importar el archivo: ' + error.message, 'error');
+                    }
+                };
+                reader.readAsText(file);
+            }
+            
+            // Función para limpiar todos los datos
+            function limpiarTodosLosDatos() {
+                if (confirm('¿Está seguro de que desea eliminar TODOS los datos? Esta acción no se puede deshacer.')) {
+                    personal = [];
+                    tiposOps = [];
+                    ops = [];
+                    
+                    guardarDatos();
+                    actualizarSelectores();
+                    actualizarListaPersonal();
+                    actualizarListaOps();
+                    actualizarTabla();
+                    
+                    mostrarMensaje('Todos los datos han sido eliminados', 'success');
+                }
+            }
+            
+            // Event listener para el botón de registrar OPS
+            registrarBtn.addEventListener('click', function() {
+                const personalVal = personalSelect.value;
+                const fecha = document.getElementById('fecha').value;
+                const tipo = opsSelect.value;
+                const criticidad = criticidadSelect.value;
+                
+                if (!personalVal || !fecha || !tipo || !criticidad) {
+                    alert('Por favor, complete todos los campos.');
+                    return;
+                }
+                
+                // Agregar la nueva OPS
+                ops.push({
+                    personal: personalVal,
+                    fecha: fecha,
+                    tipo: tipo,
+                    criticidad: criticidad
+                });
+                
+                // Guardar en localStorage
+                guardarDatos();
+                
+                // Actualizar la tabla
+                actualizarTabla();
+                
+                // Limpiar el formulario
+                personalSelect.value = '';
+                document.getElementById('fecha').value = '';
+                opsSelect.value = '';
+                criticidadSelect.value = 'leve';
+                
+                mostrarMensaje('OPS registrada correctamente', 'success');
+            });
+            
+            // Event listener para agregar personal
+            agregarPersonalBtn.addEventListener('click', function() {
+                const nuevoPersonal = document.getElementById('nuevo-personal').value.trim();
+                
+                if (!nuevoPersonal) {
+                    alert('Por favor, ingrese un nombre.');
+                    return;
+                }
+                
+                if (personal.includes(nuevoPersonal)) {
+                    alert('Este personal ya está registrado.');
+                    return;
+                }
+                
+                personal.push(nuevoPersonal);
+                guardarDatos();
+                actualizarListaPersonal();
+                actualizarSelectores();
+                
+                document.getElementById('nuevo-personal').value = '';
+                mostrarMensaje('Personal agregado correctamente', 'success');
+            });
+            
+            // Event listener para agregar tipo de OPS
+            agregarOpsBtn.addEventListener('click', function() {
+                const nuevaOps = document.getElementById('nueva-ops').value.trim();
+                
+                if (!nuevaOps) {
+                    alert('Por favor, ingrese un tipo de OPS.');
+                    return;
+                }
+                
+                if (tiposOps.includes(nuevaOps)) {
+                    alert('Este tipo de OPS ya está registrado.');
+                    return;
+                }
+                
+                tiposOps.push(nuevaOps);
+                guardarDatos();
+                actualizarListaOps();
+                actualizarSelectores();
+                
+                document.getElementById('nueva-ops').value = '';
+                mostrarMensaje('Tipo de OPS agregado correctamente', 'success');
+            });
+            
+            // Event listener para exportar a Excel
+            exportarExcelBtn.addEventListener('click', exportarAExcel);
+            
+            // Event listener para exportar a PDF
+            exportarPdfBtn.addEventListener('click', exportarAPDF);
+            
+            // Event listener para aplicar filtro
+            aplicarFiltroBtn.addEventListener('click', function() {
+                filtroActual = filtroCriticidad.value;
+                actualizarTabla();
+            });
+            
+            // Event listener para limpiar filtro
+            limpiarFiltroBtn.addEventListener('click', function() {
+                filtroActual = 'todos';
+                filtroCriticidad.value = 'todos';
+                actualizarTabla();
+            });
+            
+            // Event listener para exportar todos los datos
+            exportarDatosBtn.addEventListener('click', exportarTodosLosDatos);
+            
+            // Event listener para importar todos los datos
+            importarDatosBtn.addEventListener('click', function() {
+                importFileInput.click();
+            });
+            
+            importFileInput.addEventListener('change', importarTodosLosDatos);
+            
+            // Event listener para limpiar todos los datos
+            limpiarDatosBtn.addEventListener('click', limpiarTodosLosDatos);
+            
+            // Inicializar la aplicación
+            guardarDatos();
+            actualizarSelectores();
+            actualizarListaPersonal();
+            actualizarListaOps();
+            actualizarTabla();
+            
+            // Mostrar mensaje de bienvenida
+            setTimeout(() => {
+                mostrarMensaje('Sistema cargado correctamente. Los datos se guardan automáticamente.', 'success');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
